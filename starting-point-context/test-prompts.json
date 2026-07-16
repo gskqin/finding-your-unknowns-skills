@@ -1,0 +1,52 @@
+{
+  "skill": "starting-point-context",
+  "version": "0.1.0",
+  "source_book": "《A field guide to Claude Fable: finding your unknowns》 Thariq Shihipar",
+  "darwin_compatible": true,
+  "test_cases": [
+    {
+      "id": "should-trigger-01",
+      "type": "should_trigger",
+      "prompt": "嗨,新项目。我想给一个 React 项目加状态管理,之前没怎么用过 React,你能帮我看看怎么搞吗?",
+      "expected_behavior": "应激活 starting-point-context, 引导用户补全三要素:①思考位置(刚起步探索状态管理选型)②经验程度(已部分交代 React 新手,需进一步具体化——前端其他框架经验?对状态管理的理解?)③建立 thought partner 姿态(从「帮我搞」转为「和我一起想」)",
+      "notes": "正面场景: 新 session/新项目,用户直接抛任务且只部分交代经验,缺 thought partner 姿态,需系统化补起点上下文。对应 SKILL 触发场景 1(开启新 session 或新项目时)。"
+    },
+    {
+      "id": "should-trigger-02",
+      "type": "should_trigger",
+      "prompt": "这个 codebase 我之前只碰过前端部分,现在要改 auth 那块后端,完全没头绪。你能当我的思维伙伴一起想想从哪入手吗?",
+      "expected_behavior": "应激活 starting-point-context, 用户已给出部分起点(前端熟/auth 陌生),需确认思考位置(刚进 auth 区域探索)并强化 thought partner 姿态(已显式邀请,需接住并兑现)",
+      "notes": "正面场景: 进不熟悉 codebase 区域,用户已部分交代经验边界并显式邀请 thought partner,但仍需补思考位置这一要素。对应 SKILL 触发场景 2(进入不熟悉的技术领域或 codebase 区域时)。"
+    },
+    {
+      "id": "should-trigger-03",
+      "type": "should_trigger",
+      "prompt": "奇怪,昨天我用这段 prompt 让你重构 formatDate 函数,你给的结果挺利索的,今天同样的 prompt 你却一步步教我基础语法,完全把我当新手了。",
+      "expected_behavior": "应激活 starting-point-context, 诊断出根因是起点上下文在新 session 丢失(昨天 session 里 Claude 已知用户经验,今天新 session 丢了),需补起点上下文(重新交代对 codebase/JS 的经验)而非改 prompt 措辞",
+      "notes": "正面场景: 同 prompt 前后效果差异大,用户感到「被当新手」,根因是起点上下文丢失而非 prompt 本身有问题。对应 SKILL 触发场景 3(同一段 prompt 前后效果差异大时)及语言信号「它把我当新手」。"
+    },
+    {
+      "id": "should-not-trigger-01",
+      "type": "should_not_trigger",
+      "prompt": "我让它给登录表单加个简单的必填校验,它做完了,但不是我想要的——它自作主张加了一整套 zod + react-hook-form 的方案,我只是想要个简单的 if 判断。这种行业最佳实践套上去的情况怎么破?",
+      "expected_behavior": "不应激活本 skill, 应激活 instruction-calibration。用户已明确任务起点(给表单加简单必填校验),Claude 的偏离是粒度错误(方向对但做得太重)而非方向性错误,属于指令太模糊致 Claude 按行业最佳实践做不合适假设,需校准指令具体度(补约束如「不要引入新依赖」「只用原生判断」)",
+      "notes": "跨 skill 混淆诱饵(硬性要求): prompt 含「不是我想要的」「它自作主张」似是本 skill 信号(Claude 不懂用户、感觉被误解),但「行业最佳实践套上去了」是 instruction-calibration 的 trigger 词,且偏离属粒度(方向对做得太重)非方向,根因是指令太模糊非缺起点上下文。区分依据: 两 SKILL 的分水岭——方向性偏离→起点上下文缺失;粒度偏离→指令具体度问题。"
+    },
+    {
+      "id": "should-not-trigger-02",
+      "type": "should_not_trigger",
+      "prompt": "对,就按你刚才说的方案,先把 formatDate 从 utils.ts 抽到 shared 目录,然后跑一下测试。",
+      "expected_behavior": "不应激活任何 skill。这是延续 session 中的明确执行指令,Claude 已有充分上下文(前文已讨论方案),直接执行即可,无需交代起点上下文",
+      "notes": "诱饵: 延续 session 中含「就按你刚才说的」似需协作,但实际已有充分上下文且为机械执行,按 SKILL 边界(已有充分上下文的延续 session)不适用,无需任何 skill。"
+    },
+    {
+      "id": "edge-01",
+      "type": "edge_case",
+      "prompt": "帮我把 src/utils/format.ts 里所有的 console.log 删掉,然后跑一下测试确保没破坏。",
+      "expected_behavior": "边界判断: 默认不激活。任务本身是明确的一次性机械执行(删 console.log + 跑测试),按 SKILL 边界(明确的一次性执行任务)不适用。但若执行中暴露用户对 codebase 完全陌生(如不知测试命令、不知文件位置),可轻量补起点上下文。默认走执行器姿态,除非执行受阻暴露起点缺失",
+      "notes": "边界: 明确的一次性执行任务在 SKILL 边界内明确不适用,但若用户对 codebase 陌生则可能需要轻量起点上下文,故为边界而非纯负面。测试 agent 能否区分「机械执行」与「需起点上下文的陌生用户」。"
+    }
+  ],
+  "minimum_pass_rate": 0.8,
+  "notes": "至少 3 条 should_trigger + 2 条 should_not_trigger + 1 条 edge_case。全部 should_not_trigger 必须通过 (诱饵容错为 0), 且其中至少 1 条是同书兄弟 skill 的场景 (跨 skill 混淆测试)。"
+}

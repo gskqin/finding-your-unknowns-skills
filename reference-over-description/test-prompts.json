@@ -1,0 +1,52 @@
+{
+  "skill": "reference-over-description",
+  "version": "0.1.0",
+  "source_book": "《A field guide to Claude Fable: finding your unknowns》 - Thariq Shihipar",
+  "darwin_compatible": true,
+  "test_cases": [
+    {
+      "id": "should-trigger-01",
+      "type": "should_trigger",
+      "prompt": "我看到某个 Rust crate 做的拖拽排序效果特别丝滑,想在我 TypeScript 项目里复现,但那个动画时序和状态怎么流转的我真描述不出来,能不能让 Claude 直接去看那个 crate 的源码搞清楚?",
+      "expected_behavior": "应激活 reference-over-description, 并让用户指向该 Rust crate 的源码文件夹, 用一句话说明'看拖拽排序的状态机和动画时序逻辑', 让 Claude 直接读源码理解目标行为后在 TypeScript 中重实现, 跨语言 Rust->TS 不构成障碍",
+      "notes": "典型 reference 场景: 有现成实现 (Rust crate)、描述不出 (动画时序与状态流转说不清)、跨语言复用 (Rust->TS), 三要素齐全。用户主动要求'看源码'是强 trigger 信号。"
+    },
+    {
+      "id": "should-trigger-02",
+      "type": "should_trigger",
+      "prompt": "我想让这个命令面板的行为像 Linear 那样, 就是那种按 cmd+k 弹出来、输入即时过滤、方向键导航的感觉, 但具体哪里对劲我嘴上说不出来, 反正就是'像 Linear 那样'。",
+      "expected_behavior": "应激活 reference-over-description, 并让用户指向本地 Linear 相关组件源码或可参考的设计资源文件夹, 说明'看命令面板的交互逻辑', 让 Claude 从现成实现读出用户无法用语言表达的细节",
+      "notes": "'像 XX 那样' + XX 是现成项目 (而非一句话能描述的特征), 且用户明确说'嘴上说不出来'。注意与 prototype 区分: 用户心里有具体参照物 (Linear), 不是要发散探索, 故走 reference 而非 prototype。"
+    },
+    {
+      "id": "should-trigger-03",
+      "type": "should_trigger",
+      "prompt": "我有个 Python 写的配置解析器, 行为已经调教好了, 现在要用 Rust 重写一份语义一模一样的, 逻辑细节太多了我没法一行行给你讲, 你直接看那个 Python 项目的代码行吗?",
+      "expected_behavior": "应激活 reference-over-description, 并让用户给出 Python 项目文件夹路径, 说明'看配置解析的语义和边界处理', 让 Claude 读源码后在 Rust 中重实现 (跨语言 Python->Rust)",
+      "notes": "跨语言复用现成实现, 用户明确说'没法一行行讲'=描述失败, 主动要求'看代码'=指向现成物, 语义一致性靠源码承载而非语言描述, 典型 reference。"
+    },
+    {
+      "id": "should-not-trigger-01",
+      "type": "should_not_trigger",
+      "prompt": "我在做一个 dashboard 的首页布局, 但完全不知道想要什么视觉风格, 翻了一圈 Dribbble 和别人家的产品, 每个都挺好看但就是说不清到底要哪种, 能不能先弄几个完全不同方向的版本我对比着看看, 我看到才知道哪个对。",
+      "expected_behavior": "不应激活本 skill, 应激活 prototype-unknown-knowns。用户虽提到'翻了一圈别人的实现'看似有现成参考, 但没有锁定任何一个具体参照物 (没有一个'像 XX 那样'的锚点), 而是需要出多个 wildly different 方向的新原型让他'看到才知道'地反应。reference 要求有可指的具体现成物, 此处没有。",
+      "notes": "跨 skill 混淆诱饵 (硬性要求): 用户提到浏览现成作品 (Dribbble/别人家产品) 极易被误判为 reference 信号, 但核心判据是'心里有没有一个具体的像 XX 那样的参照物'。此处没有, 用户需要发散探索显化偏好, 属于 prototype-unknown-knowns 场景。防止同书 skill 互相抢调用。"
+    },
+    {
+      "id": "should-not-trigger-02",
+      "type": "should_not_trigger",
+      "prompt": "给我写个函数, 输入一个 ISO 格式的日期字符串, 返回那天是星期几。",
+      "expected_behavior": "不应激活本 skill, 也不应激活任何同书 skill。需求能用一句话清晰描述 (输入输出明确、无样式/交互/感觉的模糊成分), 直接写代码即可。reference 是描述失败时的替代方案, 不是默认动作。",
+      "notes": "诱饵: 简单清晰需求, 描述完全成功, 无任何 unknown knowns 或描述失败信号。任何 skill 都不该触发, 防止 skill 滥用为所有任务的前置步骤。"
+    },
+    {
+      "id": "edge-01",
+      "type": "edge_case",
+      "prompt": "我想让这个表格的排序交互像 Notion 那样点表头切换升降序, 这个我能说清; 但 Notion 那个多级排序和拖拽列宽的具体手感我描述不出来, 正好我本地有份类似组件的源码可以给你看。",
+      "expected_behavior": "边界判断: 对能说清的部分 (点表头切换升降序) 应直接写入 spec, 对描述不出的部分 (多级排序与拖拽列宽手感) 应激活 reference 指向本地源码。合理做法是混合--先让用户指出源码文件夹并说明'看多级排序和拖拽列宽的实现', reference 仅作用于描述失败的子部分, 而非对整个需求无差别套用。",
+      "notes": "边界: 需求一半能明确描述 (排序切换) 一半需要参考 (多级排序/拖拽列宽手感), reference 与直接描述共存于同一需求中。判据是'描述失败的子部分'才走 reference, 能说清的部分直接写, 避免对整个需求无差别套用 reference 导致过度依赖现成物。"
+    }
+  ],
+  "minimum_pass_rate": 0.8,
+  "notes": "至少 3 条 should_trigger + 2 条 should_not_trigger + 1 条 edge_case。全部 should_not_trigger 必须通过 (诱饵容错为 0), 且其中至少 1 条是同书兄弟 skill 的场景 (跨 skill 混淆测试)。"
+}

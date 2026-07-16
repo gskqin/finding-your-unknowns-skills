@@ -1,0 +1,52 @@
+{
+  "skill": "pitch-explainer-handoff",
+  "version": "0.1.0",
+  "source_book": "《A field guide to Claude Fable: finding your unknowns》 - Thariq Shihipar",
+  "darwin_compatible": true,
+  "test_cases": [
+    {
+      "id": "should-trigger-01",
+      "type": "should_trigger",
+      "prompt": "这个功能我做完了准备提评审，但之前每次评审都被打回来问'为什么这样设计''有没有考虑过某某情况'，反反复复。这次我想让他们一次就过，怎么把我的设计思路和已经考虑过的失败点讲清楚，别再被来回追问了？",
+      "expected_behavior": "应激活 pitch-explainer-handoff, 并盘点实现过程中处理的 unknowns 发现过程，打包交付文档（成果展示 + 从 unknowns 起点解释设计决策 + 已处理失败点清单），让评审者从作者同一 unknowns 起点理解 why",
+      "notes": "正面场景：功能做完交评审、评审反复打回追问设计依据。命中触发词'评审''讲清楚设计思路''失败点'，且服务对象是评审者（向外交付理解），正是本 skill 加速审批的核心用途。"
+    },
+    {
+      "id": "should-trigger-02",
+      "type": "should_trigger",
+      "prompt": "我想向上级推一个技术方案争取支持，但他们不太熟这块技术，我得让他们快速理解为什么选这个方向、依据是什么。怎么准备这份材料？",
+      "expected_behavior": "应激活 pitch-explainer-handoff, 并把方案依据打包成含 pitch 的交付文档，从 unknowns 起点解释设计决策，显式列出已考虑的失败点以打消上级预见的顾虑，加速 buy-in",
+      "notes": "正面场景：向上级 pitch 方案争取 buy-in。命中触发词'争取支持''让他们快速理解''依据'，服务对象是上级/利益相关方，目标是加速审批，属本 skill 的典型触发场景。"
+    },
+    {
+      "id": "should-trigger-03",
+      "type": "should_trigger",
+      "prompt": "下周一要把这个项目交接给另一个团队接手，他们对我们的代码库和当时的设计上下文完全不了解。怎么让他们能从我当时的视角理解这些设计决策，而不是只丢一堆代码过去？",
+      "expected_behavior": "应激活 pitch-explainer-handoff, 并打包交接文档（prototype/spec/implementation notes 合并，以成果展示开头），内嵌 explainer 从作者发现 unknowns 的起点解释关键设计决策，让接手者跟随发现路径理解 why 而非只看 what",
+      "notes": "正面场景：跨团队交接，对方不熟悉 codebase 和设计上下文。命中触发词'交接''让他们从我当时的视角理解''不只丢代码'，服务对象是接手团队，需要从同一起点拉齐理解，正是 explainer 的价值所在。"
+    },
+    {
+      "id": "should-not-trigger-01",
+      "type": "should_not_trigger",
+      "prompt": "这次 session Claude 改了一大堆代码，有些地方我看完 diff 觉得大概懂了，但说不出具体在哪些场景会触发副作用。merge 之前我想确认自己真的理解了所有改动的行为影响，别 approve 了自己不懂的代码。",
+      "expected_behavior": "不应激活本 skill, 应激活 quiz-merge-gate。用户要的是考自己确认理解（门禁式自我验证），不是帮别人理解。应让 quiz-merge-gate 生成 HTML 报告并出行为级 quiz，perfectly 通过才放行 merge",
+      "notes": "跨 skill 混淆诱饵（硬性要求）：用户提到'理解改动''approve 代码''merge 之前'，看似和 explainer 讲解理解有关，但服务对象是自己（确认自己懂了）而非别人（帮别人理解）。pitch/explainer 向外交付理解，quiz 向内验证理解。关键区分词：'确认自己真的理解'指向自我验证，属 quiz 门禁职责。"
+    },
+    {
+      "id": "should-not-trigger-02",
+      "type": "should_not_trigger",
+      "prompt": "我自己写了个小脚本批量给照片重命名，没什么复杂决策，就是图省事，写完跑一遍就完了，也没人 review。",
+      "expected_behavior": "不应激活本 skill, 也不应激活任何同书 skill。纯个人项目无评审/审批环节、任务极简无设计决策需解释、交付对象只有自己，三个边界条件全部命中，无服务对象也无解释素材",
+      "notes": "诱饵：纯个人项目无评审。用户虽提到'写完了'，但无评审者、无审批、无设计决策、无交接对象，命中 SKILL.md 边界段三条排除条件。explainer 无素材可写，强行写只增加噪音。"
+    },
+    {
+      "id": "edge-01",
+      "type": "edge_case",
+      "prompt": "我们组就我一个人维护这个模块，但公司流程要求每个 PR 必须有人 approve，所以我都是自己开 PR 自己 approve。这次改动涉及几个设计取舍，我想在 PR 描述里把思路写清楚，但又不知道写给谁看——毕竟 approve 的人就是我自己。",
+      "expected_behavior": "边界判断：倾向不激活本 skill，但可保留 explainer 部分。作者和评审者是同一人，无'帮别人理解'的服务对象，pitch/explainer 的核心价值（加速他人理解）失效。但若改动涉及复杂设计取舍且未来可能有他人接手，可保留 explainer 作为留档素材；若纯属合规流程且无未来交接可能，应跳过。需向用户确认是否有未来交接或审计留档需求再决定",
+      "notes": "边界：评审者就是自己。SKILL.md 明确排除'交付对象只有自己'，但此场景有合规强制流程（PR 必须 approve），且改动涉及设计取舍（有解释素材）。关键判断点不在'是否走流程'而在'是否有真实的外部受众'——若仅为满足流程而写、无未来读者，则不激活；若预期未来有审计或交接，则可激活但只做 explainer 不做 pitch。"
+    }
+  ],
+  "minimum_pass_rate": 0.8,
+  "notes": "至少 3 条 should_trigger + 2 条 should_not_trigger + 1 条 edge_case。全部 should_not_trigger 必须通过 (诱饵容错为 0), 且其中至少 1 条是同书兄弟 skill 的场景 (跨 skill 混淆测试)。本文件跨 skill 诱饵 (should-not-trigger-01) 针对兄弟 skill: quiz-merge-gate。"
+}

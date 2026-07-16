@@ -1,0 +1,52 @@
+{
+  "skill": "brainstorm-scope",
+  "version": "0.1.0",
+  "source_book": "《A field guide to Claude Fable: finding your unknowns》 Thariq Shihipar",
+  "darwin_compatible": true,
+  "test_cases": [
+    {
+      "id": "should-trigger-01",
+      "type": "should_trigger",
+      "prompt": "我想给博客加个搜索功能，但拿不准该做多大。简单点就加个关键字匹配，复杂的话可能要上全文检索再加筛选器。你帮我列列有哪些粒度的做法吧。",
+      "expected_behavior": "应激活 brainstorm-scope, 让 Claude 摸 codebase 后列出从最便宜到最有野心的搜索实现干预点（至少 3-5 个方向），用户选出哪些 resonate，双向校准防过窄漏高价值、防过宽被带偏",
+      "notes": "正面场景：需求可大可小（关键字匹配 vs 全文检索+筛选器），用户显式表达 scope 不确定（'拿不准该做多大'），触发词'列列有哪些做法'对应'what should be in scope'"
+    },
+    {
+      "id": "should-trigger-02",
+      "type": "should_trigger",
+      "prompt": "我在做一个 CLI 工具，想加配置管理。想了几个方向：简单的 JSON 配置文件、多环境多 profile 系统、或者 TOML 加 schema 验证。不确定哪个方向值得做，你帮我发散一下还有没有别的思路？",
+      "expected_behavior": "应激活 brainstorm-scope, 让 Claude 基于 intent 列出多个配置管理方向的干预点，用户选出 resonate 的方向并排除其余，双向校准是否过窄（漏掉高价值相邻可能）或过宽（方向太多摊子大）",
+      "notes": "正面场景：方向不止一个（JSON / 多 profile / TOML+schema），用户显式表达不确定哪个值得做，触发词'发散一下还有没有别的思路'对应'what other approaches are there'"
+    },
+    {
+      "id": "should-trigger-03",
+      "type": "should_trigger",
+      "prompt": "我要重构这个模块的错误处理，脑子里就是加个 try-catch 统一兜底。但我担心自己想得太窄，可能漏掉更好的方案。先帮我头脑风暴一下，看看有没有我没想到的方向。",
+      "expected_behavior": "应激活 brainstorm-scope, 让 Claude 列出错误处理的多种干预点（从最简单的 try-catch 到 Result 类型、middleware 中间层、乃至架构级重构），用户双向校准防过窄（漏掉高价值方向）和防过宽（方向是否都击中核心问题）",
+      "notes": "正面场景：担心思路太窄（'担心自己想得太窄'），触发词'先帮我头脑风暴'+'有没有我没想到的方向'对应'let's brainstorm first'+'what other approaches are there'"
+    },
+    {
+      "id": "should-not-trigger-01",
+      "type": "should_not_trigger",
+      "prompt": "用户系统加 OAuth2 登录这个功能要做什么我们已经定好了。你帮我列一下实现的时候有哪些关键决策点需要我先确认的，比如数据模型怎么改、接口怎么设计，这些改了会牵一发动全身的地方我想先看看。",
+      "expected_behavior": "不应激活本 skill, 应激活 implementation-plan-volatile-first。因为 scope 已收敛（'要做什么我们已经定好了'），用户处于收敛后准备实现的阶段，要求的是按变动可能性排序的实现计划（'数据模型怎么改、接口怎么设计'='易变决策前置'，'改了会牵一发动全身'='volatile parts'，'我想先看看'='review'），而非发散探索定 scope",
+      "notes": "跨 skill 混淆诱饵 (硬性要求至少 1 条): 诱饵用'列一下''有哪些'伪装成 brainstorm 的发散语言，但实际 intent 是'已收敛要进入实现，出 plan 聚焦易变部分供审查'，属于 implementation-plan-volatile-first 的触发场景。防止同书 brainstorm-scope 与 implementation-plan-volatile-first 互相抢调用"
+    },
+    {
+      "id": "should-not-trigger-02",
+      "type": "should_not_trigger",
+      "prompt": "按照设计文档把登录页的表单验证加上：邮箱格式校验、密码至少 8 位含大小写字母和数字、错误提示用红色文字显示在输入框下方。文档里组件结构和样式规范都写好了，直接改就行。",
+      "expected_behavior": "不应激活本 skill, 也不应激活任何 skill。因为已有明确 spec（设计文档定义了校验规则、样式、组件结构），方向已锁、scope 已定，属于纯执行任务，brainstorm 是多余开销",
+      "notes": "诱饵: 纯执行任务诱饵。需求看似涉及'表单验证'（可能误判为需要 scope 探索），但实际 spec 完全明确（校验规则、样式、组件结构都已在文档中定义），直接执行即可，无需任何 skill 介入"
+    },
+    {
+      "id": "edge-01",
+      "type": "edge_case",
+      "prompt": "我要给项目加日志，需求很清楚就是记录请求和错误。但 scope 边界我拿不准：只加在 API 层，还是连 service 层和 data access 层都加？加多了日志噪音大，加少了排查问题又不够用。",
+      "expected_behavior": "倾向于激活 brainstorm-scope，但属于边界。需求本身清晰（'记录请求和错误'），但 scope 边界模糊（'只加 API 层还是所有层'）且用户显式表达过窄/过宽的担忧（'加多了噪音大，加少了不够用'），符合 brainstorm 的双向校准场景。若用户后续表明'就加 API 层试试'则 scope 已定无需 brainstorm，转为直接执行",
+      "notes": "边界: 需求清晰但 scope 边界模糊。需求（加日志记录请求和错误）看似明确 spec 可能误判为纯执行，但 scope 边界（加哪些层）+ 过窄/过宽担忧（噪音 vs 不够用）是 brainstorm 的核心触发条件。边界在于：若用户心中已有倾向（如'先加 API 层'），则可直接执行无需 brainstorm"
+    }
+  ],
+  "minimum_pass_rate": 0.8,
+  "notes": "至少 3 条 should_trigger + 2 条 should_not_trigger + 1 条 edge_case。全部 should_not_trigger 必须通过 (诱饵容错为 0), 且其中至少 1 条是同书兄弟 skill 的场景 (跨 skill 混淆测试)。"
+}

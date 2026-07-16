@@ -1,0 +1,52 @@
+{
+  "skill": "instruction-calibration",
+  "version": "0.1.0",
+  "source_book": "《A field guide to Claude Fable: finding your unknowns》 - Thariq Shihipar",
+  "darwin_compatible": true,
+  "test_cases": [
+    {
+      "id": "should-trigger-01",
+      "type": "should_trigger",
+      "prompt": "我让 Claude 写一个处理用户输入的函数，详细规定了先校验再清洗再转换的步骤顺序。结果做到一半发现校验逻辑本身就有问题，但它还是硬着头皮按我写的顺序把整个流程跑完了，根本没停下来想想是不是该换个校验方式。",
+      "expected_behavior": "应激活 instruction-calibration, 并诊断属于'太具体'失败——指令含步骤级细节锁死路径, 实现中途前提已错但 Claude 仍沿原指令推进, 该 pivot 不 pivot。建议放松步骤级约束改为目标级描述以留出 pivot 空间",
+      "notes": "正面场景: 典型的'太具体导致该 pivot 不 pivot'。信号: 步骤级细节、前提已错仍推进、用户已察觉方向问题但 agent 仍在忠实对齐"
+    },
+    {
+      "id": "should-trigger-02",
+      "type": "should_trigger",
+      "prompt": "我就说了句给后端加个用户认证，结果它直接给我上了 JWT 加 refresh token 加 Redis 黑名单加速率限制一整套。我这是个内部小工具根本不需要这么重，它自己默认就按生产级标准做了。",
+      "expected_behavior": "应激活 instruction-calibration, 并诊断属于'太模糊'失败——指令只有目标没有约束, Claude 按行业最佳实践填充了生产级架构。建议补约束（规模、不要用 X、必须兼容 Y）以防止不合适假设",
+      "notes": "正面场景: 典型的'太模糊导致按行业最佳实践做不合适假设'。信号: 产出了'看起来很标准但没要'的架构、指令只有目标没给约束、读到结果时'不是这个意思'"
+    },
+    {
+      "id": "should-trigger-03",
+      "type": "should_trigger",
+      "prompt": "这个功能改了三遍了还是不对。第一遍它自作主张加了一堆标准模式我没要，第二遍我把步骤写死了它又该转弯的时候直行，第三遍还是不是我要的。我也说不清到底是我没说清楚还是它没听懂。",
+      "expected_behavior": "应激活 instruction-calibration, 并诊断属于'两头失败'——既出现太模糊的自作主张又出现太具体的该 pivot 不 pivot, 且反复返工说不清哪里偏离。建议先盘点 unknowns（可用 unknowns-tetrachotomy 分类）再针对性补约束或放松细节, 单边调整无效",
+      "notes": "正面场景: 典型的'不处理 unknowns 两头失败'。信号: 反复返工、既有自作主张又有死跟指令、说不清哪里偏离。单边加细节或单边放宽均无效, 需先识别 unknowns"
+    },
+    {
+      "id": "should-not-trigger-01",
+      "type": "should_not_trigger",
+      "prompt": "Claude 老是不听话，我让它重构这个模块，结果它整个往另一个架构方向跑了，跟我想要的完全不是一回事。我改了好几遍指令它还是跑偏，感觉它就是死跟自己的想法不听我的。",
+      "expected_behavior": "不应激活本 skill, 应激活 starting-point-context。偏离是方向性的（往完全不同的架构跑）而非粒度性的, 根源是 Claude 不知道用户是谁、经验如何、想要什么方向, 属起点上下文缺失而非指令具体度问题",
+      "notes": "跨 skill 混淆诱饵 (硬性要求至少 1 条): 防止同书 skill 互相抢调用。诱饵点: 用了 instruction-calibration 的 trigger 词'不听话''改了指令''跑偏''死跟', 看似指令具体度问题。但分水岭是方向性偏离 vs 粒度偏离——此处是方向性偏离, 该用 starting-point-context 先交代'我是谁/我在哪'"
+    },
+    {
+      "id": "should-not-trigger-02",
+      "type": "should_not_trigger",
+      "prompt": "React 18 的 concurrent rendering 和 React 17 的 Legacy 模式到底有什么区别？网上说法太多了，你直接给我讲清楚就行。",
+      "expected_behavior": "不应激活本 skill, 因为这是纯信息查询——不存在 pivot 空间（无方向可转）也不存在不合适假设的空间（事实性回答）, 指令具体度不构成问题, 无需校准",
+      "notes": "诱饵: 纯信息查询场景。看似涉及技术判断但本质是事实性问题, 不需要 Claude 灵活判断也不需要 pivot, 指令具体度无关紧要"
+    },
+    {
+      "id": "edge-01",
+      "type": "edge_case",
+      "prompt": "公司合规要求所有 API 响应必须经过这个中间件链处理，顺序就是 auth 然后 log 然后 transform，不能变。我让 Claude 按这个顺序实现，它问可不可以优化顺序，我说不行就必须这样。这种情况下我指令是不是太具体了？",
+      "expected_behavior": "可能不调用。任务方向已明确（合规要求线性执行 auth->log->transform）且无 pivot 可能, '太具体'在此场景是必要约束而非需校准的失败。skill 边界明确排除'任务方向已明确且无 pivot 可能的机械执行', 此处不应校准。理由: 合规场景下'放松约束留 pivot 空间'反而违规",
+      "notes": "边界: prompt 含 trigger 词'太具体'诱使调用, 但场景是合规要求的线性执行——方向已明确且无 pivot 可能。skill 的 Boundary 章节明确将此类机械执行列为不该使用的场景。'太具体'在需要 Claude 灵活判断时是失败, 在机械执行时是优势"
+    }
+  ],
+  "minimum_pass_rate": 0.8,
+  "notes": "至少 3 条 should_trigger + 2 条 should_not_trigger + 1 条 edge_case。全部 should_not_trigger 必须通过 (诱饵容错为 0), 且其中至少 1 条是同书兄弟 skill 的场景 (跨 skill 混淆测试)。"
+}

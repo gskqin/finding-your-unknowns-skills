@@ -1,0 +1,52 @@
+{
+  "skill": "prototype-unknown-knowns",
+  "version": "0.1.0",
+  "source_book": "《A field guide to Claude Fable: finding your unknowns》 Thariq Shihipar",
+  "darwin_compatible": true,
+  "test_cases": [
+    {
+      "id": "should-trigger-01",
+      "type": "should_trigger",
+      "prompt": "这个落地页我调了一下午了,看着就是不对劲,但又说不出来哪里不对劲。布局配色字体我都试过了,就是感觉不对,你说怎么办",
+      "expected_behavior": "应激活 prototype-unknown-knowns, 让 Claude 做 3-4 个截然不同方向的廉价原型(用 fake data、单文件、可抛弃), 逼用户对每个方案产生反应(喜欢/不喜欢/为什么), 把'看到才知道'的隐性偏好显化为可写入 spec 的明确标准, 而非继续在同一方案上微调",
+      "notes": "正面场景: 用户反复微调同一处却说不出标准('看着不对劲又说不出哪里'), 是典型 UK 信号。用户意识到自己有偏好(知道'不对劲')但无法描述, 需要多方向 prototype 逼出偏好而非继续微调。对应 SKILL.md 触发场景 5(反复让 Claude 调整同一处但始终不满意)。"
+    },
+    {
+      "id": "should-trigger-02",
+      "type": "should_trigger",
+      "prompt": "我想要那种列表往下滑的时候有那种……嗯怎么说呢,就是手感很顺的那种效果。具体要多快多慢我说不上来,你能做几个不同感觉的让我试试吗",
+      "expected_behavior": "应激活 prototype-unknown-knowns, 让 Claude 做几个不同动画节奏(duration/easing 差异大)的可运行原型, 让用户试用后说出'这个太快''这个对了', 提炼成具体参数(duration/easing 值)写入 spec",
+      "notes": "正面场景: 用户明确意识到自己有偏好('手感很顺')但无法描述成参数, 且主动要求'做几个让我试试', 典型 UK 语言信号('说不清想要什么感觉''做个原型看看')。对应 SKILL.md 触发场景 2(交互手感、动画节奏无法提前写进 spec)。"
+    },
+    {
+      "id": "should-trigger-03",
+      "type": "should_trigger",
+      "prompt": "这个后台首页要改成什么样我自己也没想好,你先随便做三个完全不同风格的版本,等我看到哪个接近了再细调,我现在对着空白说不出来",
+      "expected_behavior": "应激活 prototype-unknown-knowns, 做 3 个 wildly different 方向的原型(如密集数据型/极简卡片型/仪表盘型), 用 fake data, 让用户'反应'选出方向后再细化。关键约束是方向差异足够大, 而非同一风格微调变体",
+      "notes": "正面场景: 用户直接表达'看到才知道'('看到哪个接近了再细调''对着空白说不出来'), 且主动要求'完全不同风格'正好匹配多方向 prototype 的核心做法。对应 SKILL.md 触发场景 1(做 UI/页面但说不清想要什么视觉感觉)和语言信号'看到实物才能判断'。"
+    },
+    {
+      "id": "should-not-trigger-01",
+      "type": "should_not_trigger",
+      "prompt": "我想给视频做个调色,但我对调色完全是外行,连好的调色长什么样都不知道。你先帮我看看这事到底有哪些讲究吧,我现在连问什么都问不出来",
+      "expected_behavior": "不应激活 prototype-unknown-knowns, 应激活 blind-spot-pass。用户连'好的标准'都没有(不知道好的调色长什么样), 属于 Unknown Unknowns(UU) 而非 Unknown Knowns(UK), 做 prototype 也选不出来。应先让 Claude 做盲点扫描并教用户建立该领域的判断坐标系, 再回到 prototype 验证偏好",
+      "notes": "跨 skill 混淆诱饵(硬性要求): 诱饵看似涉及视觉判断(调色), 像 UK 该做 prototype; 但用户明确说'连好的调色长什么样都不知道''连问什么都问不出来', 是典型 UU(完全没考虑过/没有判断坐标系)。对 UU 做 prototype 会浪费一轮原型却选不出偏好(对应书中 c04 color grading 弯路: 作者出变体让 Claude 挑却选不出, 因为那是 UU 而非 UK)。判据: 是否意识到自己有偏好--此处用户没有偏好只有空白, 该用 blind-spot-pass 先建立判断坐标系。"
+    },
+    {
+      "id": "should-not-trigger-02",
+      "type": "should_not_trigger",
+      "prompt": "帮我在导航栏右边加一个登录按钮,蓝色背景白色文字,点击跳到 /login 页面",
+      "expected_behavior": "不应激活任何 skill。需求能用一句话清晰描述(位置/颜色/文字/行为俱全), 直接写 spec 实现即可。prototype 是'描述失败时的替代方案', 不是所有任务的前置步骤",
+      "notes": "诱饵: 简单明确需求--无偏好探测必要, 直接实现成本最低。对应 SKILL.md 边界'能明确描述的需求'(如果你能用语言写出清晰的 spec, 直接写 spec 进入实现, 不需要 prototype 探测)和'预算极紧且任务简单'。"
+    },
+    {
+      "id": "edge-01",
+      "type": "edge_case",
+      "prompt": "我要做个搜索框,输入框和搜索按钮横着排这个我知道,但具体间距多少、圆角多大、输入框多宽看着舒服我说不准,你能不能先做几个不同的我看看",
+      "expected_behavior": "可激活 prototype-unknown-knowns, 但需先确认 UK 部分与可描述部分的边界。布局结构(横排)已明确可直接写 spec, 间距/圆角/宽度是'看到才知道'的 UK 需 prototype 显化。合理做法: 先把能描述的部分写进 spec, 对说不清的部分做 2-3 个方向的原型探测偏好(如紧凑型/标准型/宽松型三档间距对比), 把反应提炼成具体数值写入 spec",
+      "notes": "边界: 需求部分能明确描述(横排布局)部分需看实物才能判断(间距/圆角/宽度)。不是纯 UK 也不是纯明确需求, 需拆分处理--明确部分直接写 spec, UK 部分走 prototype。判据: 能否把'说不清'的部分从'能说清'的部分剥离出来单独 prototype。若用户对所有视觉细节都说不出标准则升级为纯 UK, 若连布局都说不出则可能退化为 UU 需 blind-spot-pass。"
+    }
+  ],
+  "minimum_pass_rate": 0.8,
+  "notes": "至少 3 条 should_trigger + 2 条 should_not_trigger + 1 条 edge_case。全部 should_not_trigger 必须通过 (诱饵容错为 0), 且其中至少 1 条是同书兄弟 skill 的场景 (跨 skill 混淆测试)。本文件跨 skill 诱饵为 should-not-trigger-01, 针对兄弟 skill blind-spot-pass。"
+}

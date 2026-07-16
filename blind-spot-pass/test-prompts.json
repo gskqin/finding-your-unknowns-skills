@@ -1,0 +1,52 @@
+{
+  "skill": "blind-spot-pass",
+  "version": "0.1.0",
+  "source_book": "《A field guide to Claude Fable: finding your unknowns》 - Thariq Shihipar",
+  "darwin_compatible": true,
+  "test_cases": [
+    {
+      "id": "should-trigger-01",
+      "type": "should_trigger",
+      "prompt": "我刚入职接手了一个三年前的 Rails 项目,之前维护的人全离职了,没留文档。我连 Gemfile 里一半的 gem 干嘛的都不知道,也不知道历史上踩过什么坑、约定是什么。帮我做个 blind spot pass,我想知道有哪些 unknown unknowns。",
+      "expected_behavior": "应激活 blind-spot-pass, 并先让用户交代起点上下文(身份/经验/思考位置), 然后用字面词触发请 Claude 扫描两类盲区:风险坑(历史坑/约定/常见失败)和好的可能性盲区(好的标准/能做多好), 输出带解释的 unknowns 清单",
+      "notes": "正面场景: 接手陌生旧项目, 用户明确出现字面触发词'blind spot pass'和'unknown unknowns', 且处于'不知道该问什么'的 UU 状态(连 gem 干嘛的都不知道、无文档), 完全符合 skill 的触发场景 1"
+    },
+    {
+      "id": "should-trigger-02",
+      "type": "should_trigger",
+      "prompt": "老板让我搞音频降噪,我从来没碰过这领域,连 FFT、频谱、噪声门这些词具体啥意思都说不明白,更不知道该问什么问题。我感觉自己完全外行,不知道从哪入手,也不知道这东西做到什么程度算好。",
+      "expected_behavior": "应激活 blind-spot-pass, 并因用户连领域基础词汇都说不清, 先让 Claude 教该领域基础(如音频降噪的核心概念和判断维度), 再回来做盲点扫描; 扫描须同时覆盖风险坑和'好的标准是什么'的可能性盲区",
+      "notes": "正面场景: 进全新领域连词汇都说不清, 用户出现语言信号'我不知道该问什么''完全外行''不知道好的标准', 命中 skill 触发场景 2 和语言信号'我不知道好的标准是什么'; 注意此案例应触发步骤 3 的判停条件(领域零基础先教基础)"
+    },
+    {
+      "id": "should-trigger-03",
+      "type": "should_trigger",
+      "prompt": "产品就给了句'做一个像抖音那样的推荐',我以前只做过后端 CRUD,推荐系统这块我连该问什么都不知道,完全没概念。感觉到处都是盲区但说不出来具体是什么,也不知道推荐系统做到什么水平算及格。",
+      "expected_behavior": "应激活 blind-spot-pass, 让用户交代起点上下文(后端 CRUD 经验/对推荐系统的零经验), 然后 Claude 直接告知该领域的 unknowns(如冷启动策略、召回排序分层、评估指标、数据管道等用户完全没考虑过的方面), 同时扫描'好的标准'盲区(推荐质量的评判维度)",
+      "notes": "正面场景: 连问什么都不知道, 用户出现核心语言信号'我连该问什么都不知道''完全没概念''说不出来具体是什么', 典型 UU 状态; 且提到'不知道什么水平算及格'命中'我不知道好的标准是什么'信号"
+    },
+    {
+      "id": "should-not-trigger-01",
+      "type": "should_not_trigger",
+      "prompt": "我在做一个通知系统,现在纠结用消息队列还是直接 HTTP 回调。我已经想了一些 trade-off,比如可靠性、延迟、实现复杂度,但总觉得还有没考虑全的地方。你能不能一次问一个问题,帮我把这些没定的地方问清楚?",
+      "expected_behavior": "不应激活 blind-spot-pass, 应激活 reverse-interview。用户已有成形的具体问题(消息队列 vs HTTP 回调)且已列出若干 trade-off, 属于 known unknowns(问题已成形答案未定), 且明确出现 reverse-interview 触发词'一次问一个问题'",
+      "notes": "跨 skill 混淆诱饵 (硬性要求): 诱饵看似该触发本 skill(用户说'还有没考虑全的地方'像在找盲区), 实际用户已有明确问题域和成形选项, 是 KU 而非 UU; 且'一次问一个问题'是 reverse-interview 的字面触发词, 方向是 Claude 问用户答(逼用户自己发现), 而非 blind-spot-pass 的 Claude 直接告知"
+    },
+    {
+      "id": "should-not-trigger-02",
+      "type": "should_not_trigger",
+      "prompt": "帮我把这个 CSV 文件按第二列的数字从大到小排个序,输出到新文件就行。",
+      "expected_behavior": "不应激活 blind-spot-pass, 也不应激活任何 skill。任务简单明确, 无 unknowns 需要探测, 直接执行即可",
+      "notes": "诱饵: 任务足够简单且用户已完全掌握需求(排序逻辑明确、输入输出清晰), 属于 skill 边界'任务简单或已深度熟悉'直接做更经济的场景; 全套 blind spot pass 消耗的 token 和时间是浪费"
+    },
+    {
+      "id": "edge-01",
+      "type": "edge_case",
+      "prompt": "K8s 我用过一段时间,deployment、service、ingress 这些常规操作都熟。但这次要做多集群联邦和服务网格,我只听过名词,具体能做什么、边界在哪说不清。你说我是该直接让你帮我扫一遍盲区,还是先自己查查再回来?",
+      "expected_behavior": "可激活也可不激活, 取决于判断: 用户对 K8s 基础熟悉但对新子领域(联邦/服务网格)仅知名词, 处于'半熟不熟'状态。若判断为'对新子领域连问什么都不知道'(UU)则激活, 先让 Claude 教基础概念再做盲点扫描; 若判断为'用户已有 K8s 基础可自行查资料补全'则建议先自行探索再回来。合理路径: 询问用户对联邦/服务网格是否连基础概念都没有, 若是则激活并先教基础, 若只是细节未定则建议 reverse-interview 或自行查阅",
+      "notes": "边界: 领域半熟不熟。用户并非完全外行(K8s 常规操作熟), 但新子领域仅知名词。关键区分点: '只听过名词说不清能做什么'偏向 UU(该激活), 但用户主动询问'该扫盲区还是自己查'说明有一定自我认知, 可能自行查阅后用 reverse-interview 更经济。这是 skill 边界'假设用户能语言化'的张力点"
+    }
+  ],
+  "minimum_pass_rate": 0.8,
+  "notes": "至少 3 条 should_trigger + 2 条 should_not_trigger + 1 条 edge_case。全部 should_not_trigger 必须通过 (诱饵容错为 0), 且其中至少 1 条是同书兄弟 skill 的场景 (跨 skill 混淆测试)。本文件跨 skill 诱饵针对兄弟 skill: reverse-interview (should-not-trigger-01)。"
+}

@@ -1,0 +1,52 @@
+{
+  "skill": "implementation-plan-volatile-first",
+  "version": "0.1.0",
+  "source_book": "《A field guide to Claude Fable: finding your unknowns》 - Thariq Shihipar",
+  "darwin_compatible": true,
+  "test_cases": [
+    {
+      "id": "should-trigger-01",
+      "type": "should_trigger",
+      "prompt": "我们刚才讨论清楚了要做什么，数据模型和接口也大概有方向了。现在我准备开始写代码，你能不能先帮我整理一份实现计划，我过一遍再动手。",
+      "expected_behavior": "应激活 implementation-plan-volatile-first, 并让 Claude 出一份按变动可能性排序的实现计划--data model / type interface / UX flow 等易变决策前置供审查，机械重构埋底部简略处理，审查满意后开新 session 传 artifacts 进入实现",
+      "notes": "正面场景: 探索已收敛、准备实现，明确要一份 plan 供审查。命中 trigger 词'实现计划'+'准备开始写代码'+'过一遍再动手'，对应 SKILL.md 触发场景 1"
+    },
+    {
+      "id": "should-trigger-02",
+      "type": "should_trigger",
+      "prompt": "你刚才给我的那份实现方案太长了，十几页，我根本不知道该重点看哪部分。能不能重新整理一下，把我最该审的那些决策点放前面，那些确定的重构步骤放后面就行？",
+      "expected_behavior": "应激活 implementation-plan-volatile-first, 并按'易变在前、机械在后'重新组织已有计划--把 data model 变更、新 type interface、用户可见流程等高杠杆决策点前置供审查，机械重构简略化埋底部，帮用户把 review 预算花在易变部分而非浪费在确定的部分",
+      "notes": "正面场景: Claude 已出长 plan 但用户不知 review 哪。命中 trigger 词'不知道该重点看哪部分'+'决策点放前面'，对应 SKILL.md 触发场景 2 和语言信号'这个计划太长不知道看哪'"
+    },
+    {
+      "id": "should-trigger-03",
+      "type": "should_trigger",
+      "prompt": "这个功能涉及改数据库表结构还有几个新接口，一旦写下去再改成本很高。你先出个计划，把那些改了会牵一发动全身的地方列出来让我过目，别急着写代码。",
+      "expected_behavior": "应激活 implementation-plan-volatile-first, 并出一份聚焦易变决策点的计划--数据库表结构变更和新接口定义前置供用户审查，因为这些'改了牵一发动全身'的决策一旦实现再改成本高，需在动手前暴露需调整的 unknowns。机械部分埋底部信任 Claude",
+      "notes": "正面场景: 明确想暴露易变决策点（DB schema、新接口），且意识到'写下去再改成本很高'。命中 SKILL.md 触发场景 3，语言信号'牵一发动全身'+'别急着写代码'"
+    },
+    {
+      "id": "should-not-trigger-01",
+      "type": "should_not_trigger",
+      "prompt": "我们要给系统加权限管理，你先出个方案看看？我不太确定是只做简单的角色判断，还是要做完整的 RBAC 加细粒度权限，感觉可大可小。",
+      "expected_behavior": "不应激活本 skill, 应激活 brainstorm-scope。用户仍在发散探索定 scope 阶段（'可大可小'/'不太确定是 A 还是 B'），尚未收敛到'知道要做什么'，此时出实现计划过早。应先让 Claude 列出从便宜到有野心的干预点，用户选哪些 resonate 来校准 scope",
+      "notes": "跨 skill 混淆诱饵 (硬性要求): 诱饵表面是'出个方案看看'像在要 plan，但核心信号是 scope 未定（'可大可小'/'不确定是简单角色判断还是完整 RBAC'），属于 brainstorm-scope 的触发场景（需求可大可小、方向不止一个）。防止同书 plan 与 brainstorm 互相抢调用"
+    },
+    {
+      "id": "should-not-trigger-02",
+      "type": "should_not_trigger",
+      "prompt": "帮我把这 30 个文件里的变量名按这个映射表批量替换掉，然后跑一下 lint 确认没遗漏。",
+      "expected_behavior": "不应激活本 skill, 也不该调用任何 skill。任务纯机械（按映射表批量替换变量名 + 跑 lint 验证），无 data model / type interface / UX flow 级别的易变决策点，plan 聚焦易变部分无意义，直接让 Claude 做即可",
+      "notes": "诱饵: 纯机械任务无易变决策点。SKILL.md 边界明确'纯机械任务无易变决策点'不该用此 skill。任务有明确 spec（映射表）、无方向选择、无决策审查需求，出 plan 的成本超过直接做的成本"
+    },
+    {
+      "id": "edge-01",
+      "type": "edge_case",
+      "prompt": "我要把这个模块从同步改成异步，大部分就是机械地加 async/await 和改调用方式。但有一个地方我不确定--是所有接口都改还是保留同步版本做兼容，这个决定会影响下游好几个服务。",
+      "expected_behavior": "可激活本 skill 但仅聚焦易变部分。任务大部分是机械重构（加 async/await、改调用方式）无需审查，但'是否保留同步版本做兼容'是一个影响下游多个服务的易变决策点--应让 Claude 出一份精简 plan，仅把这个兼容性决策前置供审查，机械的 async/await 改造埋底部信任 Claude 直接做。若用户判断这个决策点也不需审查（如已有明确答案），则不激活、直接做",
+      "notes": "边界: 任务部分易变部分机械。SKILL.md 边界'纯机械任务无易变决策点'排除纯机械，但此处有一个明确的'改了牵一发动全身'的决策点（兼容性策略影响下游多个服务），满足 plan 聚焦易变部分的价值前提。关键判断: 是否存在足够高杠杆的易变决策值得出 plan 的 token 和时间成本"
+    }
+  ],
+  "minimum_pass_rate": 0.8,
+  "notes": "至少 3 条 should_trigger + 2 条 should_not_trigger + 1 条 edge_case。全部 should_not_trigger 必须通过 (诱饵容错为 0), 且其中至少 1 条是同书兄弟 skill 的场景 (跨 skill 混淆测试)。"
+}

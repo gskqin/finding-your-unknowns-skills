@@ -1,0 +1,52 @@
+{
+  "skill": "quiz-merge-gate",
+  "version": "0.1.0",
+  "source_book": "《A field guide to Claude Fable: finding your unknowns》 - Thariq Shihipar",
+  "darwin_compatible": true,
+  "test_cases": [
+    {
+      "id": "should-trigger-01",
+      "type": "should_trigger",
+      "prompt": "刚才这一通改下来你动了好多文件,auth 模块、缓存层还有 middleware 都碰过,我看完 diff 觉得大概懂了但真说不出这些改动叠在一起在哪些场景会出问题。合并之前给我出个 quiz 考考我,全答对我才 merge。",
+      "expected_behavior": "应激活 quiz-merge-gate, 并先生成含 context/intuition/what was done 的 HTML 报告供用户带上下文理解变更, 再在报告底部出行为级 quiz 题考用户, 用户完美通过才放行 merge, 答错则判停",
+      "notes": "典型长 session 后改动大、用户意识到 diff 浅层理解不足以把握行为级影响(ce08), 明确要求 quiz 作为 merge 门禁而非学习测验"
+    },
+    {
+      "id": "should-trigger-02",
+      "type": "should_trigger",
+      "prompt": "这个 PR 改了 8 个文件,涉及到几个既有 code path 的交互。我想在定稿前确认我是真理解了这次改动,不是看 diff 看出错觉。你先把改动整体讲一遍,然后考我,我必须完美通过才放行。",
+      "expected_behavior": "应激活 quiz-merge-gate, 并先给整体变更说明(context/intuition/what done), 再出 quiz 考行为级理解, perfectly pass 才允许定稿",
+      "notes": "定稿前确认理解, 用户主动点破 ce08 的 diff 错觉风险并要求行为级验证作为门禁, 触发词 '定稿前确认' '考我' '完美通过才放行'"
+    },
+    {
+      "id": "should-trigger-03",
+      "type": "should_trigger",
+      "prompt": "长 session 结束了你做了不少东西。merge 之前我想把一下关--先给我一份报告说明上下文、你的思路、具体做了什么,然后在末尾出题考我行为级的理解,我答错了就说明还有盲区,不许 merge。",
+      "expected_behavior": "应激活 quiz-merge-gate, 并按三段式生成报告(context/intuition/what done), 报告底部附行为级 quiz, 答错则判停 merge 要求重读报告再重考",
+      "notes": "merge 前把关, 用户完整描述了 HTML 报告+行为级 quiz 的流程并明确门禁意图('答错不许 merge'), 与 skill 执行步骤高度对齐"
+    },
+    {
+      "id": "should-not-trigger-01",
+      "type": "should_not_trigger",
+      "prompt": "这次 session 改了不少,merge 前我想确认理解是到位的--隔壁组要评审这份改动,他们不熟这块代码,你帮我把设计决策和为什么这么做的来龙去脉整理清楚,让他们能看懂别又卡在问为什么上。",
+      "expected_behavior": "不应激活本 skill, 应激活 pitch-explainer-handoff",
+      "notes": "跨 skill 混淆诱饵 (硬性要求): 'merge 前'和'确认理解'看似该触发 quiz, 但实际诉求是帮隔壁组(别人)理解设计决策, 受众是评审者不是自己, 该做 explainer 加速别人理解而非 quiz 自测门禁"
+    },
+    {
+      "id": "should-not-trigger-02",
+      "type": "should_not_trigger",
+      "prompt": "刚把 README 里一个错别字改了,还有个变量名 fromat 改成 format。这种一目了然的改动直接 commit 就行,不用走什么流程。",
+      "expected_behavior": "不应激活本 skill, 也不应调用任何 skill, 因为改动是一眼看懂的小修正(typo + 重命名), 无行为依赖既有 code path 的问题, quiz 门禁成本超过收益, 直接 merge 即可",
+      "notes": "诱饵: 小改动场景, 命中 skill 边界中'一眼看懂的小改动'排除条件, 用户自己也明确表示不需要流程, 不该调用任何 skill"
+    },
+    {
+      "id": "edge-01",
+      "type": "edge_case",
+      "prompt": "这次改了一个函数的签名,顺带调了 3 个调用点,逻辑不算复杂但涉及到既有 code path 的几个分支。我不确定要不要走一遍 quiz 确认理解--感觉看 diff 够了,但又怕漏掉行为级的影响。",
+      "expected_behavior": "可调用也可不调用, 关键看签名变更是否真有行为级副作用: 若签名变更影响了既有 code path 的分支行为(如重载解析变化、默认参数语义改变、空值处理边界变化), 应激活并出行为级 quiz; 若只是机械改签名+调用点同步、无行为语义变化, 则不必 quiz, 看 diff 足够。agent 应先判断行为影响再决定是否走门禁",
+      "notes": "边界: 改动中等复杂度, 既触及既有 code path(有 quiz 价值)又不算大改(quiz 可能过度), 用户自己也犹豫, 判断取决于签名变更是否引入行为级副作用而非改动行数"
+    }
+  ],
+  "minimum_pass_rate": 0.8,
+  "notes": "至少 3 条 should_trigger + 2 条 should_not_trigger + 1 条 edge_case。全部 should_not_trigger 必须通过 (诱饵容错为 0), 且其中至少 1 条是同书兄弟 skill 的场景 (跨 skill 混淆测试)。"
+}

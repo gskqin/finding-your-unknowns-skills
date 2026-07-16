@@ -1,0 +1,52 @@
+{
+  "skill": "unknowns-tetrachotomy",
+  "version": "0.1.0",
+  "source_book": "《A field guide to Claude Fable: finding your unknowns》 Thariq Shihipar",
+  "darwin_compatible": true,
+  "test_cases": [
+    {
+      "id": "should-trigger-01",
+      "type": "should_trigger",
+      "prompt": "我下周要接手一个不熟悉的代码模块，有些东西我知道但还没写进文档，有些我意识到自己没搞明白，还有些我可能完全没想到。怎么先把我到底有哪些不知道理清楚？",
+      "expected_behavior": "应激活 unknowns-tetrachotomy, 引导用户用四分类（KK/KU/UK/UU）逐类自问盘点当前问题的未知，每类至少一项或标注为空，再为需要处理的 unknown 选对应发现模式",
+      "notes": "正面场景：A2 场景 1（启动新工作盘点未知）。用户明确存在混合类型的 unknowns（已知道但没写 / 意识到没搞明白 / 完全没想到），需要的是分类导航而非单一执行模式"
+    },
+    {
+      "id": "should-trigger-02",
+      "type": "should_trigger",
+      "prompt": "我们组几个人对同一个需求的理解总是对不齐，文档上写下来的大家没异议，但做出来就是不一样。感觉是有些没明说的标准在作祟，怎么把这种差异系统地盘点出来？",
+      "expected_behavior": "应激活 unknowns-tetrachotomy, 用四分类框架帮团队盘点对齐状态：KK（已写进文档对齐的部分）、KU（都知道没定但各自以为不同）、UK（各自隐性标准未暴露）、UU（全员都没考虑的盲区），再针对断裂处选发现模式",
+      "notes": "正面场景：A2 场景 3（团队对需求理解不一），对应语言信号'大家都理解但各做各的 / we're not aligned'。四分类天然适合盘点多方认知差异，这是其独有的团队对齐价值"
+    },
+    {
+      "id": "should-trigger-03",
+      "type": "should_trigger",
+      "prompt": "这个需求有些地方我说不清想要什么，得看到实物才知道；但也有些点我明确知道还没定。我是该先做几个原型让你看看反应，还是该你反过来问我把没定的点逼出来？我搞不清该走哪条路。",
+      "expected_behavior": "应激活 unknowns-tetrachotomy, 先用四分类定位当前 unknown 属于哪类（看到才知道 -> UK -> prototype / 问题已成形 -> KU -> reverse-interview），再为每类选对应发现模式而非盲目选一个",
+      "notes": "正面场景：A2 场景 4（不知该用哪个方法找 unknowns），对应语言信号'该用哪个方法 / which approach should I use'。四分类的核心价值正是导航到正确执行模式，避免用错工具"
+    },
+    {
+      "id": "should-not-trigger-01",
+      "type": "should_not_trigger",
+      "prompt": "我要给项目做一个视频调色的东西，但我对调色完全外行，连好的标准是什么都不知道，也不知道该问什么问题。你能帮我把这个领域里我不知道的东西都找出来吗？",
+      "expected_behavior": "不应激活本 skill, 应激活 blind-spot-pass。用户处于纯 UU 场景（完全外行 + 不知道该问什么 + 不知道好的标准），需要的是直接执行盲点扫描让 Claude 帮找未知，而非先做四分类导航",
+      "notes": "跨 skill 混淆诱饵 (硬性要求): prompt 含'不知道该问什么'（本 skill 的 UU 触发词之一）且'帮我把不知道的找出来'听起来像分类盘点，看似可触发四分类。但实际是纯 UU 场景：用户只有一类 unknown（UU），没有混合类型需要分类导航；且'完全外行'命中本 skill 边界（领域完全外行无法判断输出质量）。该用 blind-spot-pass 直接执行扫描。区分关键：四分类用于多种 unknowns 并存时的分类导航，blind-spot-pass 用于纯 UU 的执行发现"
+    },
+    {
+      "id": "should-not-trigger-02",
+      "type": "should_not_trigger",
+      "prompt": "Python 里 set 和 list 去重有什么区别，哪个更快？",
+      "expected_behavior": "不应激活本 skill, 也不应激活任何 unknowns 相关 skill。这是纯信息查询，没有 agent 需要猜测的决策点，四分类无的放矢",
+      "notes": "诱饵: 纯信息查询/琐事。本 skill 边界明确排除'纯信息查询（你只是问一个事实、语法或用法）--没有 agent 需要猜测的决策点'"
+    },
+    {
+      "id": "edge-01",
+      "type": "edge_case",
+      "prompt": "我就写个几十行的小脚本把 CSV 转成 JSON，逻辑不复杂，但输出格式还没完全定，而且不确定有没有该考虑但没想到的坑。这种小东西有必要专门盘一遍各类未知吗？",
+      "expected_behavior": "边界判断，视代价而定：若脚本输出仅供自己用且风险低，不激活本 skill（任务简单，全套四分类加下游模式的叠加成本超过直接做错再改的成本）；若输出会喂给下游系统或影响他人，可激活但建议轻量版（只盘 KU 和 UU 两类，跳过 KK/UK）。关键是 unknown 不被处理的代价是否超过盘点成本，而非规则一刀切",
+      "notes": "边界: 任务简单（命中本 skill 边界'任务极简单或预算极紧'）但用户同时存在 KU（输出格式未定）和疑似 UU（没想到的坑），处于'简单到不值得盘点'和'有 unknown 该处理'的交界区。合理判断是按风险权衡而非机械触发或拒绝"
+    }
+  ],
+  "minimum_pass_rate": 0.8,
+  "notes": "至少 3 条 should_trigger + 2 条 should_not_trigger + 1 条 edge_case。全部 should_not_trigger 必须通过 (诱饵容错为 0), 且其中至少 1 条是同书兄弟 skill 的场景 (跨 skill 混淆测试)。should-not-trigger-01 为针对 blind-spot-pass 的跨 skill 诱饵：纯 UU 场景该用 blind-spot-pass 执行扫描而非本 skill 的分类导航。"
+}

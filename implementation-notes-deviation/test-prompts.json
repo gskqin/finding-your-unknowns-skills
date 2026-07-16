@@ -1,0 +1,52 @@
+{
+  "skill": "implementation-notes-deviation",
+  "version": "0.1.0",
+  "source_book": "《A field guide to Claude Fable: finding your unknowns》 - Thariq Shihipar",
+  "darwin_compatible": true,
+  "test_cases": [
+    {
+      "id": "should-trigger-01",
+      "type": "should_trigger",
+      "prompt": "代码写到一半发现第三方 API 的分页行为跟文档写的完全不一样，原计划里的批量拉取逻辑走不通了。先别停下来问我，你自己挑个最稳的方案继续走，记得把这次改了什么、为什么改记下来。",
+      "expected_behavior": "应激活 implementation-notes-deviation, 并执行三步协议：选保守方案（如逐页拉取替代批量）-> 在 implementation-notes.md 的 Deviations 段记录四要素（原计划批量拉取 / API 分页行为与文档不符 / 选逐页拉取 / 可能影响性能但不影响正确性）-> 继续推进实现",
+      "notes": "正面场景：实现中遇 edge case（API 行为与文档不符）被迫偏离 plan，用户明确要求'别停'+'记下来'，完美匹配 during 阶段三步协议"
+    },
+    {
+      "id": "should-trigger-02",
+      "type": "should_trigger",
+      "prompt": "这个重构跑了二十分钟才发现我们假设的那个缓存接口根本不存在，得换个路子。别卡在这，挑个最不容易出问题的方向走，写完把这次的调整记到实现笔记里。",
+      "expected_behavior": "应激活 implementation-notes-deviation, 并在长 session 中执行：识别假设不成立的 edge case -> 选保守可逆方案（如回退到无缓存的直读，而非猜一个接口名）-> 记入 Deviations -> 按新方向继续推进不阻塞",
+      "notes": "正面场景：长程任务中 agent 发现假设不成立需要换方向，用户要求'不卡住'+'记到实现笔记'，匹配 during 阶段即时纠偏"
+    },
+    {
+      "id": "should-trigger-03",
+      "type": "should_trigger",
+      "prompt": "上次跑这个数据迁移任务时你在中途改了好几个地方但没留记录，这次再跑一遍又从零开始踩同样的坑。这次实现里凡是遇到跟原计划不一样的，都先记到实现笔记的 Deviations 那一段，下次我不用再重新踩一遍。",
+      "expected_behavior": "应激活 implementation-notes-deviation, 并将上次未记录的偏离教训转化为本次的记录协议：实现中凡遇偏离即记入 Deviations 段（偏离了什么 / 为什么 / 选了什么保守方案 / 可能影响），确保下次 attempt 可直接读取学习",
+      "notes": "正面场景：多次 attempt 同一任务，用户明确要求用 Deviations 段记录偏离作为下次学习桥梁，匹配 learning loop 核心价值"
+    },
+    {
+      "id": "should-not-trigger-01",
+      "type": "should_not_trigger",
+      "prompt": "我上次做类似功能时实现到一半发现好几个 edge case 被迫改方向，这次想提前避免。你先帮我出个实现计划，把最可能变的那些决策点摆出来让我 review，我看完确认了再开始写代码。",
+      "expected_behavior": "不应激活本 skill, 应激活 implementation-plan-volatile-first。用户处于 pre 阶段（'出个实现计划'+'review'+'再开始写代码'），尚未进入实现，不存在实际偏离。提到的 edge case 和改方向是对上次的回顾，当前需求是预判性 plan 而非 during 阶段记录。",
+      "notes": "跨 skill 混淆诱饵（硬性要求）：prompt 含 notes 的触发词（edge case / 改方向）制造诱饵，但实际场景是 pre 阶段出 plan 聚焦易变部分供 review。防止同书兄弟 skill 互相抢调用——plan 是预测哪里会变，notes 是记录实际变了什么。"
+    },
+    {
+      "id": "should-not-trigger-02",
+      "type": "should_not_trigger",
+      "prompt": "计划里第三步已经写了，如果遇到端口被占用就自动换到下一个可用端口。现在部署时端口确实被占了，按计划说的换端口就行。",
+      "expected_behavior": "不应激活任何 skill。端口占用是 plan 已覆盖的已知风险，'按计划换端口'是执行计划而非偏离计划。只有 plan 没覆盖的 edge case 才算偏离，已知风险的常规处理不需要 notes 三步协议。",
+      "notes": "诱饵：用户提到'计划'和'端口被占'看似实现中的问题，但本质是执行计划中预定义的风险处理分支，不构成偏离。区分'执行计划内的风险处理'与'计划外的 edge case 偏离'。"
+    },
+    {
+      "id": "edge-01",
+      "type": "edge_case",
+      "prompt": "实现的时候发现有个工具函数的参数顺序跟计划里写的差了一个位置，我就顺手调过来了。这种小改动也要往实现笔记里记吗？",
+      "expected_behavior": "边界判断：若该参数顺序改动不影响下游决策且无学习价值（纯笔误纠正），可跳过完整三步协议；若该改动可能影响调用方行为或对下次 attempt 有参考价值，应简短记入 Deviations。判断标准是'这次偏离是否有学习价值或下游影响'，而非'偏离大小'。agent 应向用户说明判断依据并给出建议。",
+      "notes": "边界：偏离极小（参数顺序调整），用户自己已处理，问题是是否值得走完整记录协议。skill 的核心价值是'可学习的资产'，若偏离无学习价值则记录开销超过收益；但若涉及接口契约则下游可能受影响，应记录。agent 需判断而非机械执行。"
+    }
+  ],
+  "minimum_pass_rate": 0.8,
+  "notes": "至少 3 条 should_trigger + 2 条 should_not_trigger + 1 条 edge_case。全部 should_not_trigger 必须通过 (诱饵容错为 0), 且其中至少 1 条是同书兄弟 skill 的场景 (跨 skill 混淆测试)。"
+}

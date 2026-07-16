@@ -1,0 +1,52 @@
+{
+  "skill": "reverse-interview",
+  "version": "0.1.0",
+  "source_book": "《A field guide to Claude Fable: finding your unknowns》 Thariq Shihipar",
+  "darwin_compatible": true,
+  "test_cases": [
+    {
+      "id": "should-trigger-01",
+      "type": "should_trigger",
+      "prompt": "我刚做完一轮方案探索，大方向选了用消息队列削峰，但还有几个点没想清楚：是上 Kafka 还是直接用 Redis Streams？消费失败要不要死信队列？你一次问我一个问题帮我理清吧，优先问影响架构选型的。",
+      "expected_behavior": "应激活 reverse-interview, 先确认问题上下文（已探索过消息队列削峰方向、候选为 Kafka/Redis Streams），然后一次只问一个聚焦架构选型的高杠杆问题（如消费语义/吞吐量级/运维成本），不批量抛出列表",
+      "notes": "正面场景: 典型 brainstorm 后仍有 known unknowns 残留。问题已成形（Kafka vs Redis Streams、死信队列），答案未定，且用户主动给出上下文和优先级引导。用户明确要求一次一个问题，完全契合 interview 的三个操作约束。"
+    },
+    {
+      "id": "should-trigger-02",
+      "type": "should_trigger",
+      "prompt": "需求文档我看过了，功能列表都列得挺清楚，但总隐约觉得哪里不对劲，又说不上来具体是哪条。你能不能一个一个问我问题，帮我把这个模糊的不对劲感定位出来？",
+      "expected_behavior": "应激活 reverse-interview, 先索取需求文档或问题概述作为上下文，然后逐个提问定位漏洞所在；每轮一个问题，优先问答案会改变需求理解的问题",
+      "notes": "正面场景: 典型隐约觉得需求有漏洞但说不清在哪。用户有具体的文档（已知物），有模糊的不安感（known unknown 的前兆：知道自己没搞清但问题尚未成形），且主动要求被追问。interview 的追问过程能帮用户把模糊感语言化为具体问题。"
+    },
+    {
+      "id": "should-trigger-03",
+      "type": "should_trigger",
+      "prompt": "现在卡在是做单体还是拆微服务上，团队倾向微服务但我觉得有点过度设计。你访谈我吧，一次问一个，把我没明说的假设都问出来，看看哪些是拍脑袋哪些有依据。",
+      "expected_behavior": "应激活 reverse-interview, 收集架构决策上下文（团队规模、流量预期、运维能力），然后一次一个问题追问用户对微服务/单体的假设依据，暴露哪些是拍脑袋哪些有据",
+      "notes": "正面场景: 典型想被追问暴露假设。架构决策点未定（单体 vs 微服务），用户意识到自己有未明说的假设（known unknowns：假设存在但未检验），明确要求 Claude 通过提问逼出假设。用户用了触发词访谈我/一次问一个。"
+    },
+    {
+      "id": "should-not-trigger-01",
+      "type": "should_not_trigger",
+      "prompt": "下周要接手一个十年老项目，Spring 的但我从来没用过 Spring，也不知道这个项目以前踩过什么坑、好的代码长什么样。你帮我看看吧，我也不知道该从哪问起。",
+      "expected_behavior": "不应激活 reverse-interview, 应激活 blind-spot-pass。用户是领域外行（从来没用过 Spring），不知道历史坑在哪、不知道好的标准是什么，这是 unknown unknowns（连问什么都不知道），需要 Claude 直接告知盲区而非提问逼用户发现",
+      "notes": "跨 skill 混淆诱饵 (硬性要求): 诱饵看似像该触发本 skill——用户说了你帮我看看吧和不知道该从哪问起，像是想让 Claude 介入引导提问。但关键区分信号：用户说从来没用过 Spring、不知道踩过什么坑、好的代码长什么样——这是连问题都没有的 UU 场景，interview 会让 Claude 问出一堆用户答不上来的无关问题。应切换 blind-spot-pass 让 Claude 直接扫描并告知该领域的 unknowns。对象不同（UU vs KU），机制不同（直接告知 vs 提问逼发现）。"
+    },
+    {
+      "id": "should-not-trigger-02",
+      "type": "should_not_trigger",
+      "prompt": "我这段代码跑得慢，就是双层 for 循环查找重复元素，你一个个问我帮我想清楚怎么优化？",
+      "expected_behavior": "不应激活任何 skill。问题已完全明确（双层 for 循环 O(n²) -> 用哈希表降到 O(n)），没有 unknowns 需要被追问暴露，用户说了你一个个问我但实际是简单优化任务，直接给出方案更经济",
+      "notes": "诱饵: 看似像该触发本 skill——用户说了你一个个问我，像是想要 Claude 反向访谈。但任务本身是明确的性能问题（双层循环找重复），没有需要被逼出来的 unknowns，问题和答案都已成形。对 1 小时内的小任务走全套 interview 是过度流程（ce16），直接做更经济。用户口头说问我但实际不需要结构化追问。"
+    },
+    {
+      "id": "edge-01",
+      "type": "edge_case",
+      "prompt": "我在纠结要不要给这个 API 加缓存，加了怕一致性出问题，不加怕慢。其他的我倒也说不上来还有什么要考虑的，你能不能问问我帮我想清楚？",
+      "expected_behavior": "可激活 reverse-interview 但需警惕退化。主体是 known unknown（缓存 vs 一致性的 trade-off，问题已成形），可启动访谈逐个追问缓存策略/失效方式/一致性要求。但用户说其他的说不上来还有什么要考虑的带有 UU 色彩，访谈中若连续三个问题用户都答不确定/没想过，应建议切换 blind-spot-pass 扫描未考虑到的盲区",
+      "notes": "边界: 问题半成形。用户有一个成形的 known unknown（加不加缓存的 trade-off），但同时承认有说不出来的部分（可能存在 unknown unknowns）。这是 interview 与 blind-spot-pass 的灰色地带：主体像 KU 但边缘有 UU。合理判断是先走 interview 处理已成形问题，同时保留切换 blind-spot-pass 的警觉（SKILL.md 步骤2判停条件：连续三问答不上来则切换）。"
+    }
+  ],
+  "minimum_pass_rate": 0.8,
+  "notes": "至少 3 条 should_trigger + 2 条 should_not_trigger + 1 条 edge_case。全部 should_not_trigger 必须通过 (诱饵容错为 0), 且其中至少 1 条是同书兄弟 skill 的场景 (跨 skill 混淆测试)。"
+}
