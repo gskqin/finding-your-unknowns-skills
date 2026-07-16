@@ -10,6 +10,10 @@
 
 本项目用 [cangjie-skill](https://github.com/...) 的 RIA-TV++ 流水线,把这 12 个方法分别做成独立的 skill 文件。装进 Claude Code 后,你日常协作遇到对应场景会**自动触发**;想强制用某招就 `/skill名`。
 
+## 定位
+
+本仓库是**底层思维技能库(Thinking Skills)**--教 AI 在动手前发现 unknowns、识别盲点、追问需求。它**不是完整的 Agent 框架**:没有 Verification 闭环、Adversarial 审查、长期 Memory、领域知识 checklist(这些原文未覆盖)。如需扩展为完整 Agent 框架,见 [EXTENSIONS.md](./EXTENSIONS.md)。
+
 ## 12 个 skill
 
 | 组 | skill | 一句话 |
@@ -64,6 +68,29 @@ foreach ($s in $slugs) { Copy-Item -Recurse ".\$s" "$dst\$s" -Force }
 - 源文:《A field guide to Claude Fable: finding your unknowns》by Thariq Shihipar,Anthropic 博客,2026-07-06
 - 本仓库是**方法论蒸馏**(框架/原则/可执行步骤),非原文转载。所有英文引用均 ≤100 词(fair use)
 - 源文版权归原作者/Anthropic 所有,完整原文请阅读 [Anthropic 博客原文](https://claude.com/blog/a-field-guide-to-claude-fable-finding-your-unknowns)
+
+## 更新说明 (v1.1)
+
+根据社区反馈(8.8/10 点评)优化,本次改动:
+
+- **12 个 SKILL.md** 的 A2(触发场景)和 E(执行步骤)补充**法律/商业跨领域举例**
+- `blind-spot-pass` / `reference-over-description` 的 B 段补"外部验证提醒"(Claude 输出 ≠ 事实,关键 unknown 需权威源核实)
+- `unknowns-tetrachotomy` / `starting-point-context` 强化 meta reflection(unknowns 可能否定问题本身 / 定期回问目标)
+- `DIGEST.md` 新增"局限与延伸方向"节
+- 新增 `EXTENSIONS.md`(扩展为完整 Agent 框架的 9 步路线图)
+- `README.md` 补定位声明
+
+### ⚠️ 关于举例:是示范,不是限定
+
+补充的法律/商业举例**只是示范**,帮助理解如何把通用方法迁移到具体领域。**skill 本身是通用方法论,不限定任何领域**。
+
+- 你如果是医学 / 教育 / 科研 / 工程等其他领域,可以**按同样方式**在 A2/E 段补充自己领域的举例
+- 举例加在 A2(触发场景)和 E(执行步骤),**方法论骨架(R 原文 / I 方法论 / A1 书中案例 / B 边界)不变**
+- 想要领域特化 checklist(如法律的举证责任/时效、医学的证据等级),建议**新建领域 skill** 组合本仓库通用 skill 使用,而非塞进现有 skill(见 [EXTENSIONS.md](./EXTENSIONS.md))
+
+### 不在本次改动范围(保持蒸馏定位)
+
+社区反馈提到的 Verification 闭环 / Adversarial 审查 / 长期 Memory,原文未覆盖,不属于本仓库蒸馏范围。这些作为"延伸方向"写在 EXTENSIONS.md,欢迎 PR 贡献。
 
 ## 致谢
 
